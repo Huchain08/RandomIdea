@@ -44,8 +44,12 @@ export function AboutSection() {
         viewport={{ once: true }}
         className="flex flex-col items-center gap-4 text-center"
       >
-        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-4xl shadow-lg">
-          🌈
+        <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-4 border-primary/30 bg-gradient-to-br from-primary/20 to-accent/20 shadow-lg">
+          <img
+            src="/lamda.jpg"
+            alt="Lambda mascot"
+            className="h-full w-full object-cover"
+          />
         </div>
         <h2 className="text-2xl font-black sm:text-3xl">
           About this little corner of the internet

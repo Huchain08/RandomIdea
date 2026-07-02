@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { RotateCw } from "lucide-react";
@@ -8,21 +8,40 @@ import { useToast } from "@/hooks/use-toast";
 
 export function CoinFlip() {
   const [result, setResult] = useState<"heads" | "tails" | null>(null);
-  const [pendingResult, setPendingResult] = useState<"heads" | "tails" | null>(
-    null,
-  );
   const [flipping, setFlipping] = useState(false);
   const [history, setHistory] = useState<("heads" | "tails")[]>([]);
+  // The absolute Y rotation the coin currently rests at. We accumulate so
+  // every flip is a forward tumble that lands on the correct face.
+  const [rotation, setRotation] = useState(0);
+  // The face currently shown (used to pick the right static display when
+  // not animating — heads at 0°/360°, tails at 180°).
+  const [face, setFace] = useState<"heads" | "tails">("heads");
+  const animatingRef = useRef(false);
   const { toast } = useToast();
 
   const flip = () => {
     if (flipping) return;
-    // Pre-determine the result so we can land on the correct face.
     const r: "heads" | "tails" = Math.random() < 0.5 ? "heads" : "tails";
-    setPendingResult(r);
+
+    // Compute how many degrees forward we need to tumble so that, starting
+    // from the current rotation, we land showing the chosen face.
+    //   - heads is shown at rotation ≡ 0 (mod 360)
+    //   - tails is shown at rotation ≡ 180 (mod 360)
+    const currentMod = ((rotation % 360) + 360) % 360;
+    const targetMod = r === "heads" ? 0 : 180;
+    let delta = targetMod - currentMod;
+    if (delta <= 0) delta += 360; // always tumble forward
+    // Add 5 full spins for drama.
+    const totalDelta = 360 * 5 + delta;
+    const newRotation = rotation + totalDelta;
+
     setFlipping(true);
     setResult(null);
+    setRotation(newRotation);
+
+    // After the animation finishes, commit the result.
     setTimeout(() => {
+      setFace(r);
       setResult(r);
       setHistory((h) => [r, ...h].slice(0, 12));
       setFlipping(false);
@@ -33,28 +52,19 @@ export function CoinFlip() {
     }, 1800);
   };
 
-  // Compute the final rotation. 5 full spins (1800°) lands on heads (0°).
-  // Add 180° to land on tails. Each flip starts from 0 for predictability.
-  const targetRotation = pendingResult
-    ? 1800 + (pendingResult === "tails" ? 180 : 0)
-    : 0;
-
   return (
     <div className="flex flex-col items-center gap-6 py-4">
       <div className="relative h-40 w-40" style={{ perspective: "1000px" }}>
         <motion.div
           className="relative h-full w-full"
-          animate={{
-            rotateY: flipping ? targetRotation : 0,
-            scale: flipping ? [1, 1.15, 1] : 1,
-          }}
+          animate={{ rotateY: rotation, scale: flipping ? [1, 1.15, 1] : 1 }}
           transition={{
-            rotateY: { duration: flipping ? 1.8 : 0.4, ease: "easeOut" },
+            rotateY: { duration: 1.8, ease: "easeOut" },
             scale: { duration: 1.8, ease: "easeInOut" },
           }}
           style={{ transformStyle: "preserve-3d" }}
         >
-          {/* Heads face — visible at rotateY(0) */}
+          {/* Heads face — visible when rotateY ≡ 0 (mod 360) */}
           <div
             className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-yellow-300 bg-gradient-to-br from-yellow-200 via-amber-300 to-yellow-400 text-5xl shadow-2xl"
             style={{ backfaceVisibility: "hidden" }}
@@ -64,7 +74,7 @@ export function CoinFlip() {
               <span className="mt-1 text-xs font-bold text-amber-900">HEADS</span>
             </div>
           </div>
-          {/* Tails face — visible at rotateY(180) */}
+          {/* Tails face — visible when rotateY ≡ 180 (mod 360) */}
           <div
             className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-amber-400 bg-gradient-to-br from-amber-300 via-orange-300 to-amber-500 text-5xl shadow-2xl"
             style={{

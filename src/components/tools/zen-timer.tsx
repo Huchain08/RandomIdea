@@ -56,7 +56,7 @@ type Sound = "rain" | "om" | "chime" | "drone" | "none";
 
 const SOUND_LABELS: Record<Sound, string> = {
   rain: "🌧️ Rain",
-  om: "🕉️ Om chant",
+  om: "🎶 Vocal hum",
   chime: "🔔 Soft chimes",
   drone: "🌌 Ambient drone",
   none: "🔇 Silence",
