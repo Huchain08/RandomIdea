@@ -8,16 +8,21 @@ import { useToast } from "@/hooks/use-toast";
 
 export function CoinFlip() {
   const [result, setResult] = useState<"heads" | "tails" | null>(null);
+  const [pendingResult, setPendingResult] = useState<"heads" | "tails" | null>(
+    null,
+  );
   const [flipping, setFlipping] = useState(false);
   const [history, setHistory] = useState<("heads" | "tails")[]>([]);
   const { toast } = useToast();
 
   const flip = () => {
     if (flipping) return;
+    // Pre-determine the result so we can land on the correct face.
+    const r: "heads" | "tails" = Math.random() < 0.5 ? "heads" : "tails";
+    setPendingResult(r);
     setFlipping(true);
     setResult(null);
     setTimeout(() => {
-      const r: "heads" | "tails" = Math.random() < 0.5 ? "heads" : "tails";
       setResult(r);
       setHistory((h) => [r, ...h].slice(0, 12));
       setFlipping(false);
@@ -28,19 +33,28 @@ export function CoinFlip() {
     }, 1800);
   };
 
+  // Compute the final rotation. 5 full spins (1800°) lands on heads (0°).
+  // Add 180° to land on tails. Each flip starts from 0 for predictability.
+  const targetRotation = pendingResult
+    ? 1800 + (pendingResult === "tails" ? 180 : 0)
+    : 0;
+
   return (
     <div className="flex flex-col items-center gap-6 py-4">
       <div className="relative h-40 w-40" style={{ perspective: "1000px" }}>
         <motion.div
           className="relative h-full w-full"
-          animate={
-            flipping
-              ? { rotateY: [0, 1800], scale: [1, 1.15, 1] }
-              : { rotateY: 0, scale: 1 }
-          }
-          transition={{ duration: flipping ? 1.8 : 0.3, ease: "easeOut" }}
+          animate={{
+            rotateY: flipping ? targetRotation : 0,
+            scale: flipping ? [1, 1.15, 1] : 1,
+          }}
+          transition={{
+            rotateY: { duration: flipping ? 1.8 : 0.4, ease: "easeOut" },
+            scale: { duration: 1.8, ease: "easeInOut" },
+          }}
           style={{ transformStyle: "preserve-3d" }}
         >
+          {/* Heads face — visible at rotateY(0) */}
           <div
             className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-yellow-300 bg-gradient-to-br from-yellow-200 via-amber-300 to-yellow-400 text-5xl shadow-2xl"
             style={{ backfaceVisibility: "hidden" }}
@@ -50,6 +64,7 @@ export function CoinFlip() {
               <span className="mt-1 text-xs font-bold text-amber-900">HEADS</span>
             </div>
           </div>
+          {/* Tails face — visible at rotateY(180) */}
           <div
             className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-amber-400 bg-gradient-to-br from-amber-300 via-orange-300 to-amber-500 text-5xl shadow-2xl"
             style={{

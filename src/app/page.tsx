@@ -221,9 +221,13 @@ export default function Home() {
               initial={{ rotate: -10, scale: 0 }}
               animate={{ rotate: 0, scale: 1 }}
               transition={{ type: "spring", stiffness: 200 }}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-lg shadow-md"
+              className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary to-accent shadow-md"
             >
-              {currentSeason.emoji}
+              <img
+                src="/icon.svg"
+                alt="Logo"
+                className="h-full w-full object-cover"
+              />
             </motion.div>
             <div className="hidden sm:block">
               <p className="text-sm font-black leading-tight">

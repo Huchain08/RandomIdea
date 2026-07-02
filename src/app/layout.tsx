@@ -31,15 +31,22 @@ export const metadata: Metadata = {
     "seasons theme",
   ],
   authors: [{ name: "Hussain Baig" }],
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
   openGraph: {
     title: "You Didn't Know You Needed It",
     description: "A colorful mini-toolkit with four seasons themes.",
     type: "website",
+    images: ["/icon.svg"],
   },
   twitter: {
     card: "summary_large_image",
     title: "You Didn't Know You Needed It",
     description: "A colorful mini-toolkit with four seasons themes.",
+    images: ["/icon.svg"],
   },
 };
 

@@ -159,21 +159,64 @@ export function ZenTimer() {
       noise.start();
       nodes.push(noise, filter, gain);
     } else if (sound === "om") {
-      [110, 165, 220].forEach((freq, i) => {
+      // Rich "Om" chant — fundamental + harmonic series with slow breathing
+      // swell, slight detune for warmth, and a sub-bass drone.
+      const fundamental = 110; // A2 — comfortable chant pitch
+      // Harmonic series: 1x (root), 1.5x (perfect fifth), 2x (octave),
+      // 2.5x, 3x, 4x, 5x. Lower harmonics louder; higher ones add shimmer.
+      const harmonics = [
+        { ratio: 1.0, gain: 0.22, type: "sine" as OscillatorType },
+        { ratio: 1.5, gain: 0.12, type: "sine" as OscillatorType },
+        { ratio: 2.0, gain: 0.14, type: "sine" as OscillatorType },
+        { ratio: 2.5, gain: 0.05, type: "triangle" as OscillatorType },
+        { ratio: 3.0, gain: 0.06, type: "sine" as OscillatorType },
+        { ratio: 4.0, gain: 0.04, type: "sine" as OscillatorType },
+        { ratio: 5.0, gain: 0.025, type: "triangle" as OscillatorType },
+      ];
+      // Master channel with a gentle low-pass to soften the top end.
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = 0.9;
+      const masterFilter = ctx.createBiquadFilter();
+      masterFilter.type = "lowpass";
+      masterFilter.frequency.value = 2000;
+      masterFilter.Q.value = 0.5;
+      masterGain.connect(masterFilter).connect(ctx.destination);
+
+      // Slow breathing LFO (0.07 Hz ≈ 14-second breath cycle) modulates
+      // the master volume for a meditative swell.
+      const breathLfo = ctx.createOscillator();
+      breathLfo.type = "sine";
+      breathLfo.frequency.value = 0.07;
+      const breathDepth = ctx.createGain();
+      breathDepth.gain.value = 0.3;
+      const breathOffset = ctx.createConstantSource();
+      breathOffset.offset.value = 0.7;
+      breathLfo.connect(breathDepth).connect(masterGain.gain);
+      breathOffset.connect(masterGain.gain);
+      breathLfo.start();
+      breathOffset.start();
+      nodes.push(breathLfo, breathDepth, breathOffset, masterGain, masterFilter);
+
+      harmonics.forEach((h, i) => {
         const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = freq;
+        osc.type = h.type;
+        const baseFreq = fundamental * h.ratio;
+        osc.frequency.value = baseFreq;
+        // Slight detune for a chorus/shimmer effect.
+        osc.detune.value = (i - 3) * 4;
         const gain = ctx.createGain();
-        gain.gain.value = 0.15 - i * 0.03;
-        osc.connect(gain).connect(ctx.destination);
+        gain.gain.value = h.gain;
+        osc.connect(gain).connect(masterGain);
         osc.start();
-        const lfo = ctx.createOscillator();
-        lfo.frequency.value = 4 + i;
-        const lfoGain = ctx.createGain();
-        lfoGain.gain.value = 3;
-        lfo.connect(lfoGain).connect(osc.frequency);
-        lfo.start();
-        nodes.push(osc, gain, lfo, lfoGain);
+        // Slow vibrato — different rate per harmonic so they don't sync up.
+        const vibrato = ctx.createOscillator();
+        vibrato.type = "sine";
+        vibrato.frequency.value = 0.5 + i * 0.13;
+        const vibratoDepth = ctx.createGain();
+        vibratoDepth.gain.value = baseFreq * 0.004; // ~0.4% pitch wobble
+        vibrato.connect(vibratoDepth).connect(osc.frequency);
+        vibrato.start();
+        nodes.push(osc, gain, vibrato, vibratoDepth);
       });
     } else if (sound === "chime") {
       const playBell = () => {
